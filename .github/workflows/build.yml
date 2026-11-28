@@ -1,0 +1,27 @@
+name: Build macOS
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+      - name: Build
+        run: cmake --build build --config Release --target TUNA_AU TUNA_VST3 TUNA_Standalone -- -quiet
+      - name: Package
+        run: |
+          mkdir -p out
+          cp -R "build/TUNA_artefacts/Release/AU/TUNA.component" out/
+          cp -R "build/TUNA_artefacts/Release/VST3/TUNA.vst3" out/
+          cp -R "build/TUNA_artefacts/Release/Standalone/TUNA.app" out/
+          codesign --force --deep -s - out/TUNA.component out/TUNA.vst3 out/TUNA.app
+          cd out && zip -qry ../TUNA-macOS.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TUNA-macOS
+          path: TUNA-macOS.zip
